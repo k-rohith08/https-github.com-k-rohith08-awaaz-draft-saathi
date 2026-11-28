@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const languageSchema = z.enum(["en-IN", "hi-IN", "te-IN", "mr-IN"]);
+export type Language = z.infer<typeof languageSchema>;
+
 export const draftSchema = z
   .object({
     type: z.enum(["grievance", "rti"]),
@@ -14,7 +17,7 @@ export type Draft = z.infer<typeof draftSchema>;
 export const requestSchema = z.object({
   words: z.string().trim().min(1, "Please describe your issue.").max(12000),
   location: z.string().trim().max(300),
-  language: z.enum(["en-IN", "hi-IN"]),
+  language: languageSchema,
   intent: z.enum(["grievance", "rti"]),
   answers: z
     .array(z.object({ question: z.string().max(2000), answer: z.string().trim().min(1).max(2000) }))
@@ -28,6 +31,8 @@ export function draftText(draft: Draft) {
   return `To: ${draft.department}\n\nSubject: ${draft.subject}\n\n${draft.formal_body}`;
 }
 export const languages = [
-  { code: "en-IN", label: "English" },
-  { code: "hi-IN", label: "हिन्दी" },
+  { code: "en-IN", label: "English", name: "English" },
+  { code: "hi-IN", label: "हिन्दी", name: "Hindi" },
+  { code: "te-IN", label: "తెలుగు", name: "Telugu" },
+  { code: "mr-IN", label: "मराठी", name: "Marathi" },
 ] as const;

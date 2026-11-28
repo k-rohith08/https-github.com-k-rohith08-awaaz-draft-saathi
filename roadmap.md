@@ -6,6 +6,7 @@
 - [x] Test drafting rules and verify complete desktop/mobile flow.
 
 ## Multilingual voice update
-- [ ] Enable and test Sarvam auto-detected English, Hindi, Telugu and Marathi voice.
-- [ ] Keep text and audio unsaved and transcript editable.
-- [ ] Simplify UI and verify desktop/mobile.
+- [x] Implement Sarvam auto-detected English, Hindi, Telugu and Marathi voice.
+- [ ] Test live recording and Sarvam transcription — blocked: SARVAM_API_KEY is absent; secure entry was declined.
+- [x] Keep text and audio unsaved and transcript editable.
+- [x] Simplify UI and verify desktop/mobile.

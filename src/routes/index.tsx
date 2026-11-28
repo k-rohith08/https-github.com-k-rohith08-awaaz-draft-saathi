@@ -27,7 +27,10 @@ import {
   needsClarification,
   type Draft,
   type DraftRequest,
+  type Language,
+  languageSchema,
 } from "@/lib/draft";
+import { appendTranscript, voiceConfig } from "@/lib/voice";
 import { prepareDraft, transcribe, voiceStatus } from "@/lib/drafting.functions";
 
 export const Route = createFileRoute("/")({
@@ -37,7 +40,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Turn your English, Hindi or Hinglish complaint or information request into a clear government draft. Review it and submit it yourself.",
+          "Turn your English, Hindi, Telugu or Marathi complaint or information request into a clear government draft. Review it and submit it yourself.",
       },
       { property: "og:title", content: "Awaaz — Civic assistance for every citizen" },
       {
@@ -54,7 +57,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [step, setStep] = useState<"home" | "describe" | "clarify" | "review">("home");
-  const [language, setLanguage] = useState<"en-IN" | "hi-IN">("en-IN");
+  const [language, setLanguage] = useState<Language>("en-IN");
   const [intent, setIntent] = useState<"grievance" | "rti">("grievance");
   const [words, setWords] = useState("");
   const [location, setLocation] = useState("");
@@ -66,6 +69,9 @@ function Index() {
   const [notice, setNotice] = useState("");
   const [editing, setEditing] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const discarded = useRef(false);
+  const wordsRef = useRef(words);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -76,6 +82,14 @@ function Index() {
   const getVoiceStatus = useServerFn(voiceStatus);
   const speechToText = useServerFn(transcribe);
   const hindi = language === "hi-IN";
+  useEffect(() => {
+    wordsRef.current = words;
+  }, [words]);
+  useEffect(() => {
+    if (!recording) return;
+    const timer = setInterval(() => setRecordSeconds((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [recording]);
   useEffect(() => {
     active.current = true;
     getVoiceStatus()
@@ -128,10 +142,12 @@ function Index() {
     setError("");
     setNotice("");
     if (!voiceAvailable) {
-      setNotice(
-        "Voice input isn’t available yet. You can still type in English, Hindi, or Hinglish.",
-      );
-      return;
+      const status = await getVoiceStatus().catch(() => ({ available: false }));
+      setVoiceAvailable(status.available);
+      if (!status.available) {
+        setNotice("Voice isn’t connected yet. Type in English, Hindi, Telugu, or Marathi instead.");
+        return;
+      }
     }
     if (recorder.current?.state === "recording") {
       recorder.current.stop();
@@ -143,7 +159,12 @@ function Index() {
           "This browser does not support voice recording. Please type your issue instead.",
         );
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!active.current) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
       stream.current = media;
+      discarded.current = false;
       const mime = ["audio/webm", "audio/mp4", "audio/ogg"].find((type) =>
         MediaRecorder.isTypeSupported(type),
       );
@@ -162,6 +183,11 @@ function Index() {
         media.getTracks().forEach((track) => track.stop());
         if (!active.current) return;
         setRecording(false);
+        if (discarded.current) {
+          chunks.length = 0;
+          setNotice("Recording discarded. Your typed words are unchanged.");
+          return;
+        }
         setTranscribing(true);
         try {
           const blob = new Blob(chunks, { type: mime });
@@ -174,12 +200,15 @@ function Index() {
             reader.onerror = reject;
             reader.readAsDataURL(blob);
           });
-          const result = await speechToText({ data: { audio, mime, language } });
+          const result = await speechToText({ data: { audio, mime } });
           if (active.current) {
-            setWords((previous) =>
-              previous ? `${previous}\n${result.transcript}` : result.transcript,
+            const nextWords = appendTranscript(wordsRef.current, result.transcript);
+            setWords(nextWords);
+            const detected = languages.find((item) => item.code === result.language);
+            if (detected) setLanguage(detected.code);
+            setNotice(
+              `${detected ? `${detected.name} detected. ` : "Transcribed. "}Check and correct your words before preparing the draft.`,
             );
-            setNotice("Your transcript is below. Please correct it before preparing your draft.");
           }
         } catch (err) {
           if (active.current)
@@ -189,14 +218,27 @@ function Index() {
                 : "Transcription failed. Please type your issue instead.",
             );
         } finally {
+          chunks.length = 0;
+          recorder.current = null;
+          stream.current = null;
           if (active.current) setTranscribing(false);
         }
       };
+      recordingDevice.onerror = () => {
+        discarded.current = true;
+        if (recordingDevice.state === "recording") recordingDevice.stop();
+        media.getTracks().forEach((track) => track.stop());
+        setRecording(false);
+        setError(
+          "Recording failed. Your typed words are unchanged. Please try again or type instead.",
+        );
+      };
       recordingDevice.start();
+      setRecordSeconds(0);
       setRecording(true);
       recordTimer.current = setTimeout(() => {
         if (recordingDevice.state === "recording") recordingDevice.stop();
-      }, 60000);
+      }, voiceConfig.maxSeconds * 1000);
     } catch (err) {
       stream.current?.getTracks().forEach((track) => track.stop());
       setError(
@@ -286,9 +328,6 @@ function Index() {
       {step === "home" ? (
         <main className="home-main">
           <section className="home-intro">
-            <span className="eyebrow">
-              <i /> A LITTLE HELP. A STRONGER VOICE.
-            </span>
             <h1>
               {hindi ? (
                 <>
@@ -309,8 +348,8 @@ function Index() {
                 "अपनी समस्या बताइए। हम आपके लिए एक स्पष्ट सरकारी ड्राफ्ट तैयार करेंगे।"
               ) : (
                 <>
-                  Tell us what’s on your mind. We’ll help you turn it into
-                  <br /> a clear, formal draft for the right government authority.
+                  A clear government draft, from your own words.
+                  <br /> Speak or type. Review it before you send.
                 </>
               )}
             </p>
@@ -320,6 +359,7 @@ function Index() {
                   key={item.code}
                   variant="ghost"
                   className={language === item.code ? "selected" : ""}
+                  aria-label={item.name}
                   aria-pressed={language === item.code}
                   onClick={() => setLanguage(item.code)}
                 >
@@ -334,15 +374,14 @@ function Index() {
                 <span className="choice-icon">
                   <MessageSquareText size={23} />
                 </span>
-                <span className="choice-tag">Raise a grievance</span>
               </div>
               <h2>{hindi ? "शिकायत करें" : "Make a complaint"}</h2>
               <p>
                 {hindi
                   ? "कोई समस्या है जिसे ठीक करना चाहिए? अपनी बात संबंधित अधिकारी तक पहुँचाने के लिए ड्राफ्ट बनाएँ।"
-                  : "Something needs fixing? Put your concern into words that the right authority can act on."}
+                  : "Ask the right authority to fix a public-service issue."}
               </p>
-              <p className="examples">Roads · Water · Sanitation · Public services</p>
+
               <Button className="action" onClick={() => start("grievance")}>
                 {hindi ? "शिकायत शुरू करें" : "Make a complaint"}
                 <ArrowRight />
@@ -353,15 +392,14 @@ function Index() {
                 <span className="choice-icon">
                   <FileSearch size={23} />
                 </span>
-                <span className="choice-tag">Right to information</span>
               </div>
               <h2>{hindi ? "जानकारी माँगें" : "Request information"}</h2>
               <p>
                 {hindi
                   ? "सरकारी रिकॉर्ड या जानकारी चाहिए? एक स्पष्ट RTI आवेदन तैयार करें।"
-                  : "Looking for answers? Prepare an RTI request for government records and information."}
+                  : "Ask for government records with a clear RTI request."}
               </p>
-              <p className="examples">Public spending · Project details · Official records</p>
+
               <Button variant="outline" className="action" onClick={() => start("rti")}>
                 {hindi ? "जानकारी माँगें" : "Request information"}
                 <ArrowRight />
@@ -379,28 +417,6 @@ function Index() {
               height={512}
             />
           </div>
-          <section className="how-band">
-            <div className="how-inner">
-              <h2>
-                A little simpler.
-                <br />
-                Every step of the way.
-              </h2>
-              {[
-                { title: "Tell us in your words", text: "English, Hindi, or a mix of both." },
-                { title: "Review your draft", text: "Check the details. Make it yours." },
-                { title: "Take the next step", text: "Submit through the official channel." },
-              ].map((item, i) => (
-                <div className="how-step" key={item.title}>
-                  <span className="step-number">{i + 1}</span>
-                  <div>
-                    <h3>{item.title}</h3>
-                    <p>{item.text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
         </main>
       ) : (
         <main className="wizard-main">
@@ -445,7 +461,7 @@ function Index() {
               <p className="page-subtitle">
                 {hindi
                   ? "हिन्दी, English, या दोनों में लिखें। तारीख, जगह और ज़रूरी जानकारी जोड़ें।"
-                  : "Write naturally, in English, Hindi, or Hinglish. Include what happened, where, and any details you know."}
+                  : "Type or speak in your language. Include the issue, place, and details you know."}
               </p>
               <form
                 onSubmit={(event) => {
@@ -461,9 +477,11 @@ function Index() {
                     className="select-language"
                     aria-label="Input language"
                     value={language}
-                    onChange={(event) =>
-                      setLanguage(event.target.value === "hi-IN" ? "hi-IN" : "en-IN")
-                    }
+                    disabled={recording || transcribing || busy}
+                    onChange={(event) => {
+                      const parsed = languageSchema.safeParse(event.target.value);
+                      if (parsed.success) setLanguage(parsed.data);
+                    }}
                   >
                     {languages.map((item) => (
                       <option key={item.code} value={item.code}>
@@ -485,12 +503,13 @@ function Index() {
                         ? "For example: The streetlights on my road haven’t been working for a week…"
                         : "For example: I want the records of funds spent on repairing the road in my area…"
                   }
-                  disabled={busy}
+                  disabled={busy || recording || transcribing}
                 />
                 <div className="input-meta">
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="secondary"
+                    className="voice-button"
                     onClick={() => void toggleVoice()}
                     disabled={busy || transcribing}
                     aria-label={recording ? "Stop recording" : "Use microphone"}
@@ -505,12 +524,35 @@ function Index() {
                     {transcribing
                       ? "Transcribing…"
                       : recording
-                        ? "Recording… tap to stop"
-                        : "Use your voice"}
-                    {!voiceAvailable && !recording && " · Not available yet"}
+                        ? `Stop · ${recordSeconds}s`
+                        : "Speak your issue"}
                   </Button>
-                  <span>{words.length.toLocaleString()} / 12,000</span>
+                  {recording ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        discarded.current = true;
+                        recorder.current?.stop();
+                      }}
+                    >
+                      Discard
+                    </Button>
+                  ) : (
+                    <span className="voice-hint">Auto-detect language</span>
+                  )}
+                  <span className="word-count">{words.length.toLocaleString()} / 12,000</span>
                 </div>
+                {recording && (
+                  <p className="field-hint" role="status">
+                    Recording · stops after {voiceConfig.maxSeconds} seconds. Audio is not saved.
+                  </p>
+                )}
+                {transcribing && (
+                  <p className="field-hint" role="status">
+                    Detecting language and transcribing…
+                  </p>
+                )}
                 <label className="field-label" htmlFor="location">
                   Where is this?{" "}
                   <span className="text-muted-foreground font-normal">(if you know)</span>
@@ -539,7 +581,7 @@ function Index() {
                 </Button>
                 <p className="privacy-note">
                   <ShieldCheck size={15} /> Your words are sent securely to AI to prepare your
-                  draft. Awaaz doesn’t save your complaint. Avoid sensitive personal details.
+                  draft. Neither your complaint nor audio is saved by Awaaz.
                 </p>
               </form>
             </>

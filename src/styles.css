@@ -157,7 +157,7 @@
 }
 .home-intro {
   text-align: center;
-  padding: 51px 24px 33px;
+  padding: 22px 24px 28px;
 }
 .eyebrow {
   display: inline-flex;
@@ -199,8 +199,8 @@
   gap: 3px;
 }
 .language-switch button {
-  min-width: 92px;
-  height: 36px;
+  min-width: 80px;
+  height: 44px;
   font-size: 13px;
 }
 .language-switch .selected {
@@ -219,8 +219,8 @@
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 27px;
-  box-shadow: var(--shadow-soft);
+  padding: 24px;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
 }
@@ -228,7 +228,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 21px;
+  margin-bottom: 16px;
 }
 .choice-icon {
   width: 47px;
@@ -255,7 +255,7 @@
   margin-bottom: 10px;
 }
 .choice p {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.75;
   color: var(--muted-foreground);
   min-height: 46px;
@@ -280,7 +280,7 @@
   gap: 7px;
   font-size: 11px;
   color: var(--muted-foreground);
-  margin: 21px 20px 32px;
+  margin: 20px 20px 12px;
 }
 .community {
   max-width: 1056px;
@@ -290,7 +290,7 @@
 .community img {
   display: block;
   width: 100%;
-  height: 210px;
+  height: 170px;
   object-fit: cover;
   object-position: center bottom;
   border-radius: 0;
@@ -369,10 +369,10 @@
 }
 .wizard-main,
 .help-main {
-  max-width: 800px;
+  max-width: 736px;
   width: 100%;
   margin: 0 auto;
-  padding: 32px 28px 64px;
+  padding: 12px 28px 44px;
   flex: 1;
 }
 .back {
@@ -384,7 +384,7 @@
 .progress-row {
   display: flex;
   gap: 18px;
-  margin-bottom: 36px;
+  margin-bottom: 26px;
   font-size: 12px;
   color: var(--muted-foreground);
 }
@@ -452,7 +452,7 @@
   font-size: 15px;
 }
 .issue-input {
-  min-height: 210px;
+  min-height: 170px;
 }
 .input-meta {
   display: flex;
@@ -650,10 +650,10 @@
 }
 @media (min-width: 1500px) {
   .home-intro {
-    padding-top: 65px;
+    padding-top: 36px;
   }
   .community img {
-    height: 250px;
+    height: 190px;
   }
 }
 @media (max-width: 650px) {
@@ -680,10 +680,10 @@
     padding: 8px;
   }
   .home-intro {
-    padding: 30px 23px 27px;
+    padding: 16px 23px 24px;
   }
   .home-intro h1 {
-    font-size: 35px;
+    font-size: 32px;
     margin-top: 15px;
   }
   .home-intro p {
@@ -776,5 +776,66 @@
   }
   .question {
     font-size: 20px;
+  }
+}
+
+.language-switch {
+  max-width: 100%;
+}
+.input-meta {
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.voice-button {
+  min-height: 46px;
+  padding: 10px 16px;
+}
+.voice-hint {
+  font-size: 11px;
+}
+.word-count {
+  margin-left: auto;
+}
+.field-hint[role="status"] {
+  margin-bottom: 16px;
+}
+@media (max-width: 650px) {
+  .language-switch {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+  .language-switch button {
+    min-width: 0;
+    padding: 8px;
+  }
+  .choice {
+    padding: 20px;
+  }
+  .choice-top {
+    margin-bottom: 12px;
+  }
+  .choice-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .choice p {
+    font-size: 13px;
+  }
+  .home-note {
+    margin-bottom: 6px;
+  }
+  .community img {
+    height: 120px;
+  }
+  .input-meta > span {
+    padding-top: 0;
+  }
+  .word-count {
+    width: 100%;
+    text-align: right;
+  }
+  .voice-hint {
+    font-size: 10px;
   }
 }

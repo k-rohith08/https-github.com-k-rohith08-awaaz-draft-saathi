@@ -60,11 +60,11 @@ function Help() {
           ],
           [
             "Your words and your privacy",
-            "No account is required. Awaaz keeps your words only while this page is open and does not save complaints or recordings. Refreshing or leaving clears your request. Your text is processed by an AI provider; voice, when available, is processed by Sarvam. Avoid unnecessary sensitive details.",
+            "No account is required. Awaaz keeps your words only while this page is open and does not save complaints or recordings. Refreshing or leaving clears your request. Your text is processed by an AI provider; voice, when available, is processed by Sarvam. Awaaz does not store the audio; the speech provider processes it under its own privacy policy. Avoid unnecessary sensitive details.",
           ],
           [
             "Typing and voice",
-            "You can always type in English, Hindi, or Hinglish. Voice is optional. If voice is unavailable, typing still works. When voice is configured, you can check and correct the transcript before preparing a draft. Audio confirmation uses your browser’s available voice, so pronunciation may vary.",
+            "You can type or speak in English, Hindi, Telugu, Marathi, or a mix. Sarvam automatically detects the spoken language; your typing language selection does not restrict voice. Voice is optional. If voice is unavailable, typing still works. When voice is configured, you can check and correct the transcript before preparing a draft. Audio confirmation uses your browser’s available voice, so pronunciation may vary.",
           ],
         ].map(([title, text]) => (
           <section className="help-section" key={title}>
