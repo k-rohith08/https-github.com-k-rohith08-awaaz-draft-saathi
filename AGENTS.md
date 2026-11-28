@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Keep civic drafting and optional transcription in public validated TanStack server functions; this anonymous MVP never persists citizen input.
+- Use the AI gateway Responses surface with strict six-field JSON validation; an empty department is the clarification protocol so no incomplete letter is presented as final.
+- Keep wizard state in React memory and retain the original input through clarification and review; refreshing intentionally clears complaints.
+- Keep all visual tokens and app layout styles in the global design system; shared branding is provided by AwaazShell.
