@@ -35,4 +35,4 @@ use the editor.
 - Keep wizard state in React memory and retain the original input through clarification and review; refreshing intentionally clears complaints.
 - Keep all visual tokens and app layout styles in the global design system; shared branding is provided by AwaazShell.
 
-- Sarvam voice uses native-script code-mixed transcription with automatic language detection; browser language selection must never force the speech language. Keep audio and text in memory and mark private RPC responses no-store.
+- Voice uses built-in AI Gateway transcription (no user key) with script-based language detection; browser language selection must never force the speech language. Keep audio and text in memory and mark private RPC responses no-store.

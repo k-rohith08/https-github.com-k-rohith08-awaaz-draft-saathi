@@ -30,6 +30,23 @@ export function audioForm(data: VoiceInput) {
   form.append("language_code", voiceConfig.language);
   return form;
 }
+export function audioFile(data: VoiceInput) {
+  const bytes = Uint8Array.from(atob(data.audio), (c) => c.charCodeAt(0));
+  if (!bytes.length || bytes.length > voiceConfig.maxBytes)
+    throw new Error("Please record a shorter voice message.");
+  const extension = data.mime === "audio/mp4" ? "m4a" : data.mime === "audio/ogg" ? "ogg" : "webm";
+  return new File([bytes], `recording.${extension}`, { type: data.mime });
+}
+/** Detects language from script: Telugu script → te-IN, Devanagari → hi-IN or mr-IN, Latin → en-IN. */
+export function detectLanguage(text: string): string | null {
+  const telugu = (text.match(/[\u0C00-\u0C7F]/g) ?? []).length;
+  const deva = (text.match(/[\u0900-\u097F]/g) ?? []).length;
+  const latin = (text.match(/[A-Za-z]/g) ?? []).length;
+  if (!telugu && !deva && !latin) return null;
+  if (telugu >= deva && telugu >= latin) return "te-IN";
+  if (deva >= latin) return /(आहे|आहेत|नाही|आमच्या|झाले|करावी)/.test(text) ? "mr-IN" : "hi-IN";
+  return "en-IN";
+}
 export function readTranscript(input: unknown) {
   const result = z
     .object({

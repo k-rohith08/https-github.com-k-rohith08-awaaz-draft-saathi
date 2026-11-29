@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { languageSchema, requestSchema } from "@/lib/draft";
-import { appendTranscript, audioForm, audioSchema, readTranscript } from "@/lib/voice";
+import { appendTranscript, audioForm, detectLanguage, audioSchema, readTranscript } from "@/lib/voice";
 
 describe("Sarvam voice rules", () => {
   it.each(["en-IN", "hi-IN", "te-IN", "mr-IN"])(
@@ -49,5 +49,11 @@ describe("Sarvam voice rules", () => {
   });
   it("does not invent a language when Sarvam returns none", () => {
     expect(readTranscript({ transcript: "Mixed speech" }).language).toBeNull();
+  });
+  it("detects Telugu, Hindi, Marathi and English from the transcript", () => {
+    expect(detectLanguage("మా వీధిలో లైట్లు పనిచేయడం లేదు")).toBe("te-IN");
+    expect(detectLanguage("हमारी गली की बत्ती खराब है")).toBe("hi-IN");
+    expect(detectLanguage("आमच्या रस्त्यावर दिवे नाही")).toBe("mr-IN");
+    expect(detectLanguage("Streetlight is broken")).toBe("en-IN");
   });
 });

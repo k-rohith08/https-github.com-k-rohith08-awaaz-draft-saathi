@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { draftSchema, requestSchema } from "./draft";
-import { audioSchema, audioForm, readTranscript } from "./voice";
+import { audioSchema, audioFile, detectLanguage, readTranscript } from "./voice";
 import { setResponseHeader } from "@tanstack/react-start/server";
 
 export const prepareDraft = createServerFn({ method: "POST" })
@@ -81,7 +81,7 @@ export const prepareDraft = createServerFn({ method: "POST" })
 
 export const voiceStatus = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
-  return { available: Boolean(process.env["SARVAM_API_KEY"]) };
+  return { available: true };
 });
 export const transcribe = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
@@ -94,37 +94,29 @@ export const transcribe = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
-    const key = process.env["SARVAM_API_KEY"];
-    if (!key) throw new Error("Voice input is not configured yet. Please type your issue instead.");
-    let response: Response;
+    const { transcribeAudio, GatewayError } = await import("@lovable.dev/ai-gateway");
+    let raw: unknown;
     try {
-      response = await fetch("https://api.sarvam.ai/speech-to-text", {
-        method: "POST",
-        headers: { "api-subscription-key": key },
-        body: audioForm(data),
-        redirect: "manual",
-        signal: AbortSignal.timeout(45000),
+      const file = audioFile(data);
+      raw = await transcribeAudio({
+        model: "openai/gpt-transcribe",
+        file,
+        response_format: "json",
+        prompt:
+          "Indian citizen describing a civic issue. May be English, Hindi, Telugu, Marathi or code-mixed. Write each language in its native script.",
       });
-    } catch {
-      throw new Error(
-        "Transcription could not connect. Your typed words are still here. Please try again later or type instead.",
-      );
+    } catch (error) {
+      if (error instanceof GatewayError) {
+        console.error("Awaaz transcription failure", { code: error.code, ids: error.ids });
+        if (error.code === "payment_required")
+          throw new Error("Voice is paused. The app owner needs to add AI credits. Typing still works.");
+        if (error.code === "rate_limited")
+          throw new Error("Voice transcription is busy. Please wait, or type your issue.");
+      }
+      if (error instanceof Error && error.message.startsWith("Please record"))
+        throw error;
+      throw new Error("We could not transcribe this recording. Please try again or type instead.");
     }
-    if (response.status === 401 || response.status === 403)
-      throw new Error(
-        "Sarvam could not authorize voice input. The app owner needs to check the Sarvam key. Typing still works.",
-      );
-    if (response.status === 429)
-      throw new Error(
-        "Voice transcription is busy. Please wait before recording again, or type your issue.",
-      );
-    if (!response.ok)
-      throw new Error(
-        "Sarvam could not transcribe this recording. Please try a shorter message or type instead.",
-      );
-    try {
-      return readTranscript(await response.json());
-    } catch {
-      throw new Error("No usable speech was detected. Please try again or type your issue.");
-    }
+    const text = typeof raw === "string" ? raw : (raw as { text?: unknown })?.text;
+    return readTranscript({ transcript: text, language_code: detectLanguage(String(text ?? "")) });
   });
