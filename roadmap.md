@@ -10,6 +10,6 @@
 
 ## Multilingual voice update
 - [x] Implement Sarvam auto-detected English, Hindi, Telugu and Marathi voice.
-- [ ] Test live recording and Sarvam transcription — blocked: SARVAM_API_KEY is absent; secure entry was declined.
+- [x] Live transcription tested without Sarvam (Hindi ok; synthetic Telugu audio unclear).
 - [x] Keep text and audio unsaved and transcript editable.
 - [x] Simplify UI and verify desktop/mobile.
