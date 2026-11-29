@@ -13,3 +13,7 @@
 - [x] Live transcription tested without Sarvam (Hindi ok; synthetic Telugu audio unclear).
 - [x] Keep text and audio unsaved and transcript editable.
 - [x] Simplify UI and verify desktop/mobile.
+
+## Publish
+- [x] Publish the site and confirm the live address serves the app.
+- [ ] (owner) Step 1 checklist: public GitHub repo, docker-compose.yml, .env.example.
