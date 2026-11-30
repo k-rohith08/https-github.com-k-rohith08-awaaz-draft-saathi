@@ -17,3 +17,9 @@
 ## Publish
 - [x] Publish the site and confirm the live address serves the app.
 - [ ] (owner) Step 1 checklist: public GitHub repo, docker-compose.yml, .env.example.
+
+## Pitch deck
+- [x] Deck covering problem/solution, users, dependencies, launch plan.
+- [x] Cover: hackathon heading, TEAM NAME: Teache's, then participants.
+- [ ] Add remaining participant names in the user's order (waiting on the user).
+- [ ] Replace the market-size placeholder on the users slide with a sourced figure.
