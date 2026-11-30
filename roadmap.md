@@ -21,5 +21,5 @@
 ## Pitch deck
 - [x] Deck covering problem/solution, users, dependencies, launch plan.
 - [x] Cover: hackathon heading, TEAM NAME: Teache's, then participants.
-- [ ] Add remaining participant names in the user's order (waiting on the user).
+- [x] List both participants: Rohith (Team Leader), Eshwar (Team Member).
 - [ ] Replace the market-size placeholder on the users slide with a sourced figure.
